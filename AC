@@ -1,0 +1,108 @@
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local VIM = game:GetService("VirtualInputManager")
+
+-- Create GUI
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 260, 0, 230)
+frame.Position = UDim2.new(0, 20, 0, 20)
+frame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+frame.Parent = gui
+
+-- Delay label
+local delayBox = Instance.new("TextBox")
+delayBox.Size = UDim2.new(0, 240, 0, 35)
+delayBox.Position = UDim2.new(0, 10, 0, 10)
+delayBox.PlaceholderText = "Delay between clicks"
+delayBox.Parent = frame
+
+-- Unit toggle
+local unitButton = Instance.new("TextButton")
+unitButton.Size = UDim2.new(0, 240, 0, 35)
+unitButton.Position = UDim2.new(0, 10, 0, 55)
+unitButton.Text = "Unit: Seconds"
+unitButton.Parent = frame
+
+-- Select position
+local selectButton = Instance.new("TextButton")
+selectButton.Size = UDim2.new(0, 240, 0, 35)
+selectButton.Position = UDim2.new(0, 10, 0, 100)
+selectButton.Text = "Select Tap Position"
+selectButton.Parent = frame
+
+-- Start button
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 240, 0, 35)
+toggleButton.Position = UDim2.new(0, 10, 0, 145)
+toggleButton.Text = "Start Auto Click"
+toggleButton.Parent = frame
+
+-- Status
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0, 240, 0, 30)
+statusLabel.Position = UDim2.new(0, 10, 0, 185)
+statusLabel.BackgroundTransparency = 1
+statusLabel.TextColor3 = Color3.new(1,1,1)
+statusLabel.Text = "Idle"
+statusLabel.Parent = frame
+
+-- Variables
+local clicking = false
+local selecting = false
+local tapPosition = nil
+local useMilliseconds = false
+
+-- Toggle seconds / milliseconds
+unitButton.MouseButton1Click:Connect(function()
+    useMilliseconds = not useMilliseconds
+    if useMilliseconds then
+        unitButton.Text = "Unit: Milliseconds"
+    else
+        unitButton.Text = "Unit: Seconds"
+    end
+end)
+
+-- Select tap position
+selectButton.MouseButton1Click:Connect(function()
+    selecting = true
+    statusLabel.Text = "Tap anywhere on screen"
+end)
+
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if selecting and input.UserInputType == Enum.UserInputType.Touch then
+        tapPosition = input.Position
+        selecting = false
+        statusLabel.Text = "Position Selected"
+    end
+end)
+
+-- Auto click loop
+toggleButton.MouseButton1Click:Connect(function()
+    clicking = not clicking
+
+    if clicking then
+        toggleButton.Text = "Stop Auto Click"
+        statusLabel.Text = "Auto Clicking..."
+
+        while clicking do
+            local delay = tonumber(delayBox.Text) or 1
+
+            if useMilliseconds then
+                delay = delay / 1000
+            end
+
+            if tapPosition then
+                VIM:SendMouseButtonEvent(tapPosition.X, tapPosition.Y, 0, true, game, 0)
+                VIM:SendMouseButtonEvent(tapPosition.X, tapPosition.Y, 0, false, game, 0)
+            end
+
+            task.wait(delay)
+        end
+    else
+        toggleButton.Text = "Start Auto Click"
+        statusLabel.Text = "Stopped"
+    end
+end)
